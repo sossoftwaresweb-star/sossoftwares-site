@@ -1,0 +1,584 @@
+.page {
+    position: relative;
+    overflow: clip;
+    background:
+        radial-gradient(circle at 8% 18%, rgb(14 165 233 / 10%), transparent 28rem),
+        radial-gradient(circle at 92% 42%, rgb(139 92 246 / 9%), transparent 32rem),
+        var(--bg);
+}
+
+.hero {
+    position: relative;
+    display: grid;
+    min-height: calc(100svh - 6rem);
+    place-items: center;
+    padding: 6rem clamp(1.25rem, 5vw, 6rem);
+}
+
+.heroGlow {
+    position: absolute;
+    top: 14%;
+    left: 50%;
+    width: min(70vw, 58rem);
+    aspect-ratio: 1.7;
+    border-radius: 50%;
+    background: rgb(14 165 233 / 14%);
+    filter: blur(90px);
+    pointer-events: none;
+    transform: translateX(-50%);
+}
+
+.heroContent {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    max-width: 74rem;
+    align-items: center;
+    flex-direction: column;
+    text-align: center;
+}
+
+.eyebrow {
+    color: #0284c7;
+    font-size: 0.78rem;
+    font-weight: 800;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+}
+
+.heroTitle {
+    max-width: 72rem;
+    margin: 1.25rem 0 1.5rem;
+    color: var(--text-h);
+    font-size: clamp(3rem, 7.5vw, 7rem);
+    font-weight: 750;
+    letter-spacing: -0.065em;
+    line-height: 0.92;
+    text-wrap: balance;
+}
+
+.heroTitle span {
+    color: #0284c7;
+}
+
+.heroDescription {
+    max-width: 44rem;
+    color: var(--text);
+    font-size: clamp(1rem, 1.8vw, 1.25rem);
+    line-height: 1.7;
+    text-wrap: balance;
+}
+
+.scrollLink,
+.ctaLink {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 3.25rem;
+    margin-top: 2.25rem;
+    padding: 0.8rem 1.25rem;
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    color: var(--text-h);
+    font-size: 0.95rem;
+    font-weight: 700;
+    text-decoration: none;
+    transition:
+        border-color 220ms ease,
+        background-color 220ms ease,
+        transform 220ms ease;
+}
+
+.scrollLink:hover,
+.ctaLink:hover {
+    border-color: #0284c7;
+    background: rgb(14 165 233 / 10%);
+    transform: translateY(-2px);
+}
+
+.projects {
+    width: min(100%, 92rem);
+    margin-inline: auto;
+    padding: 7rem clamp(1rem, 4vw, 4rem) 2rem;
+    scroll-margin-top: 6rem;
+}
+
+.sectionHeader {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(16rem, 0.65fr);
+    gap: 3rem;
+    align-items: end;
+    margin-bottom: 5rem;
+}
+
+.sectionTitle {
+    max-width: 56rem;
+    margin: 0.9rem 0 0;
+    color: var(--text-h);
+    font-size: clamp(2.2rem, 4.6vw, 4.75rem);
+    font-weight: 720;
+    letter-spacing: -0.055em;
+    line-height: 0.98;
+    text-wrap: balance;
+}
+
+.sectionDescription {
+    max-width: 30rem;
+    color: var(--text);
+    font-size: 1rem;
+    line-height: 1.7;
+}
+
+.stack {
+    position: relative;
+    padding-bottom: 12vh;
+}
+
+.story {
+    position: sticky;
+    top: calc(6.25rem + var(--card-index) * 0.65rem);
+    min-height: calc(100svh - 6.25rem);
+    padding-bottom: 10vh;
+}
+
+.card {
+    position: relative;
+    isolation: isolate;
+    display: grid;
+    min-height: min(72svh, 48rem);
+    overflow: hidden;
+    grid-template-columns: minmax(18rem, 0.82fr) minmax(0, 1.18fr);
+    border: 1px solid rgb(255 255 255 / 13%);
+    border-radius: clamp(1.5rem, 3vw, 3rem);
+    color: white;
+    background:
+        linear-gradient(145deg, rgb(15 23 42 / 96%), rgb(2 6 23 / 99%));
+    box-shadow:
+        0 2rem 6rem rgb(2 6 23 / 32%),
+        inset 0 1px rgb(255 255 255 / 7%);
+}
+
+.card::before {
+    position: absolute;
+    z-index: -1;
+    top: -35%;
+    right: -15%;
+    width: 65%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--project-accent) 32%, transparent);
+    content: "";
+    filter: blur(95px);
+    opacity: 0.8;
+}
+
+.content {
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    flex-direction: column;
+    padding: clamp(2rem, 5vw, 5rem);
+}
+
+.projectMeta {
+    display: flex;
+    align-items: center;
+    gap: 0.9rem;
+    margin-bottom: 2rem;
+}
+
+.projectNumber {
+    color: var(--project-accent);
+    font-family: var(--mono);
+    font-size: 0.85rem;
+    font-weight: 800;
+}
+
+.projectCategory {
+    color: rgb(255 255 255 / 68%);
+    font-size: 0.75rem;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+}
+
+.projectTitle {
+    max-width: 32rem;
+    margin: 0;
+    color: white;
+    font-size: clamp(2.4rem, 5vw, 5.25rem);
+    font-weight: 750;
+    letter-spacing: -0.055em;
+    line-height: 0.95;
+    text-wrap: balance;
+}
+
+.projectDescription {
+    display: -webkit-box;
+    max-width: 37rem;
+    overflow: hidden;
+    margin-top: 1.5rem;
+    color: rgb(255 255 255 / 69%);
+    font-size: clamp(0.95rem, 1.5vw, 1.08rem);
+    line-height: 1.7;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+}
+
+.techList {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.55rem;
+    margin: 1.75rem 0 0;
+    padding: 0;
+    list-style: none;
+}
+
+.tech {
+    padding: 0.48rem 0.78rem;
+    border: 1px solid rgb(255 255 255 / 12%);
+    border-radius: 999px;
+    color: rgb(255 255 255 / 78%);
+    background: rgb(255 255 255 / 6%);
+    font-size: 0.76rem;
+    font-weight: 650;
+}
+
+.projectButton {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    min-height: 3.25rem;
+    margin-top: 2rem;
+    padding: 0.8rem 1.2rem;
+    border: 0;
+    border-radius: 999px;
+    color: #020617;
+    background: var(--project-accent);
+    box-shadow: 0 0.8rem 2.5rem color-mix(in srgb, var(--project-accent) 25%, transparent);
+    cursor: pointer;
+    font: inherit;
+    font-size: 0.9rem;
+    font-weight: 800;
+    transition:
+        box-shadow 220ms ease,
+        transform 220ms ease;
+}
+
+.projectButton:hover {
+    box-shadow: 0 1rem 3rem color-mix(in srgb, var(--project-accent) 40%, transparent);
+    transform: translateY(-2px);
+}
+
+.visual {
+    position: relative;
+    display: grid;
+    min-width: 0;
+    overflow: hidden;
+    place-items: center;
+    padding: clamp(2rem, 5vw, 5rem) clamp(1.5rem, 4vw, 4rem);
+    border: 0;
+    color: inherit;
+    background: transparent;
+    cursor: pointer;
+    font: inherit;
+}
+
+.visualGlow {
+    position: absolute;
+    width: 75%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--project-accent) 26%, transparent);
+    filter: blur(70px);
+    pointer-events: none;
+}
+
+.browserFrame {
+    position: relative;
+    z-index: 2;
+    display: block;
+    width: min(100%, 47rem);
+    overflow: hidden;
+    border: 1px solid rgb(255 255 255 / 18%);
+    border-radius: 1.15rem;
+    background: #e2e8f0;
+    box-shadow:
+        0 2rem 5rem rgb(0 0 0 / 45%),
+        0 0 0 0.45rem rgb(255 255 255 / 5%);
+    transform: perspective(1000px) rotateY(-5deg) rotateX(2deg);
+    transition: transform 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.visual:hover .browserFrame {
+    transform: perspective(1000px) rotateY(0deg) rotateX(0deg) translateY(-0.5rem);
+}
+
+.browserBar {
+    display: flex;
+    height: 2.25rem;
+    align-items: center;
+    gap: 0.38rem;
+    padding: 0 0.8rem;
+    color: #64748b;
+    background: #f8fafc;
+}
+
+.browserBar i {
+    width: 0.48rem;
+    height: 0.48rem;
+    border-radius: 50%;
+    background: #cbd5e1;
+}
+
+.browserBar i:first-child {
+    background: #fb7185;
+}
+
+.browserBar i:nth-child(2) {
+    background: #facc15;
+}
+
+.browserBar i:nth-child(3) {
+    background: #4ade80;
+}
+
+.browserBar b {
+    overflow: hidden;
+    margin-left: 0.45rem;
+    font-size: 0.62rem;
+    font-weight: 650;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.mainImage {
+    position: relative;
+    display: block;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+}
+
+.image,
+.detailImage {
+    object-fit: cover;
+    object-position: top center;
+    transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.visual:hover .image {
+    transform: scale(1.025);
+}
+
+.detailFrame {
+    position: absolute;
+    z-index: 3;
+    right: clamp(0.75rem, 2vw, 2.5rem);
+    bottom: 16%;
+    display: block;
+    width: min(38%, 16rem);
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border: 0.35rem solid rgb(255 255 255 / 92%);
+    border-radius: 1rem;
+    background: #e2e8f0;
+    box-shadow: 0 1.25rem 3rem rgb(0 0 0 / 45%);
+    transform: rotate(3deg) translateY(0);
+    transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.visual:hover .detailFrame {
+    transform: rotate(0deg) translateY(-0.6rem);
+}
+
+.openHint {
+    position: absolute;
+    z-index: 4;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.65rem 0.85rem;
+    border: 1px solid rgb(255 255 255 / 15%);
+    border-radius: 999px;
+    color: white;
+    background: rgb(2 6 23 / 72%);
+    backdrop-filter: blur(12px);
+    font-size: 0.75rem;
+    font-weight: 750;
+}
+
+.story:nth-child(even) .content {
+    order: 2;
+}
+
+.story:nth-child(even) .visual {
+    order: 1;
+}
+
+.story:nth-child(even) .browserFrame {
+    transform: perspective(1000px) rotateY(5deg) rotateX(2deg);
+}
+
+.story:nth-child(even) .visual:hover .browserFrame {
+    transform: perspective(1000px) rotateY(0deg) rotateX(0deg) translateY(-0.5rem);
+}
+
+.story:nth-child(even) .detailFrame {
+    right: auto;
+    left: clamp(0.75rem, 2vw, 2.5rem);
+    transform: rotate(-3deg);
+}
+
+.story:nth-child(even) .visual:hover .detailFrame {
+    transform: rotate(0deg) translateY(-0.6rem);
+}
+
+.cta {
+    display: flex;
+    min-height: 70svh;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    padding: 7rem clamp(1.25rem, 5vw, 6rem);
+    text-align: center;
+}
+
+.ctaTitle {
+    max-width: 58rem;
+    margin: 1rem 0 0;
+    color: var(--text-h);
+    font-size: clamp(2.5rem, 5.5vw, 5.5rem);
+    font-weight: 750;
+    letter-spacing: -0.06em;
+    line-height: 0.98;
+    text-wrap: balance;
+}
+
+.ctaLink {
+    border-color: #0284c7;
+    color: white;
+    background: #0369a1;
+}
+
+.ctaLink:hover {
+    color: white;
+    background: #075985;
+}
+
+@media (max-width: 900px) {
+    .hero {
+        min-height: auto;
+        padding-block: 6rem 7rem;
+    }
+
+    .sectionHeader {
+        grid-template-columns: 1fr;
+        gap: 1.5rem;
+        margin-bottom: 3rem;
+    }
+
+    .story {
+        position: relative;
+        top: auto;
+        min-height: auto;
+        padding-bottom: 1.25rem;
+    }
+
+    .card {
+        min-height: auto;
+        grid-template-columns: 1fr;
+    }
+
+    .content,
+    .story:nth-child(even) .content {
+        order: 1;
+    }
+
+    .visual,
+    .story:nth-child(even) .visual {
+        order: 2;
+        min-height: 25rem;
+        padding-top: 1rem;
+    }
+}
+
+@media (max-width: 560px) {
+    .hero {
+        padding-inline: 1.1rem;
+    }
+
+    .heroTitle {
+        font-size: clamp(2.65rem, 14vw, 4.25rem);
+    }
+
+    .projects {
+        padding-inline: 0.75rem;
+        padding-top: 5rem;
+    }
+
+    .card {
+        border-radius: 1.5rem;
+    }
+
+    .content {
+        padding: 2rem 1.4rem;
+    }
+
+    .projectTitle {
+        font-size: clamp(2.35rem, 12vw, 3.75rem);
+    }
+
+    .visual {
+        min-height: 20rem;
+        padding: 1rem 1rem 3.5rem;
+    }
+
+    .browserFrame,
+    .story:nth-child(even) .browserFrame {
+        transform: none;
+    }
+
+    .detailFrame {
+        right: 0.55rem;
+        bottom: 18%;
+        width: 41%;
+    }
+
+    .story:nth-child(even) .detailFrame {
+        right: auto;
+        left: 0.55rem;
+    }
+
+    .openHint {
+        right: 0.8rem;
+        bottom: 0.8rem;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .scrollLink,
+    .ctaLink,
+    .projectButton,
+    .browserFrame,
+    .detailFrame,
+    .image,
+    .detailImage {
+        transition: none;
+    }
+
+    .scrollLink:hover,
+    .ctaLink:hover,
+    .projectButton:hover,
+    .visual:hover .browserFrame,
+    .visual:hover .detailFrame,
+    .visual:hover .image,
+    .story:nth-child(even) .visual:hover .browserFrame,
+    .story:nth-child(even) .visual:hover .detailFrame {
+        transform: none;
+    }
+}
