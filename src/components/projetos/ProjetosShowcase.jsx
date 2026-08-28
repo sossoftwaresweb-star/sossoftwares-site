@@ -104,8 +104,6 @@ export default function ProjetosShowcase() {
                                                 ))}
                                             </ul>
                                         )}
-
-                                        <button className="mt-8 inline-flex min-h-13 items-center gap-3 rounded-full px-5 py-3 text-sm font-extrabold text-slate-950 shadow-xl transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white" style={{ backgroundColor: accent, boxShadow: `0 0.8rem 2.5rem ${accent}35` }} type="button" onClick={() => setSelectedProject(project)}>Conhecer o projeto<span aria-hidden="true">↗</span></button>
                                     </div>
 
                                     <button className="group relative grid min-w-0 place-items-center overflow-hidden p-6 text-left sm:p-10 lg:p-[clamp(2rem,5vw,5rem)]" type="button" onClick={() => setSelectedProject(project)} aria-label={`Abrir detalhes de ${project.title}`}>
@@ -124,8 +122,9 @@ export default function ProjetosShowcase() {
                                                 <Image src={detailImage} alt={`Detalhe da interface de ${project.title}`} fill sizes="20vw" className="object-cover" />
                                             </span>
                                         )}
-
+                                        {/* 
                                         <span className="absolute bottom-5 left-5 z-30 rounded-full border border-white/15 bg-black/45 px-4 py-2 text-xs font-bold text-white backdrop-blur transition group-hover:bg-white group-hover:text-slate-950 sm:bottom-8 sm:left-8">Ver detalhes <span aria-hidden="true">↗</span></span>
+                                    */}
                                     </button>
                                 </motion.div>
                             </article>

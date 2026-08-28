@@ -14,7 +14,8 @@ import {
     FaShieldAlt,
 } from "react-icons/fa";
 
-import { supabase } from "../../lib/supabase";
+//import { supabase } from "../../lib/supabase";
+import { createClient } from "@/lib/supabase/client";
 
 const portalBenefits = [
     "Acesso às ferramentas contratadas",
@@ -40,6 +41,7 @@ export default function LoginPage() {
     const [showPassword, setShowPassword] = useState(false);
     const [loading, setLoading] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
+    const supabase = createClient();
 
     async function handleLogin(event) {
         event.preventDefault();
@@ -62,7 +64,7 @@ export default function LoginPage() {
 
             const { data: perfil, error: perfilError } = await supabase
                 .from("perfis")
-                .select("role")
+                .select("role, deve_trocar_senha")
                 .eq("id", user.id)
                 .single();
 
@@ -73,7 +75,21 @@ export default function LoginPage() {
                 );
             }
 
-            router.replace(perfil.role === "admin" ? "/admin" : "/portal");
+            await fetch("/api/auth/auditoria", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "sessao.login" }),
+            }).catch((auditError) => {
+                console.error("Falha ao registrar acesso:", auditError);
+            });
+
+            router.replace(
+                perfil.deve_trocar_senha
+                    ? "/redefinir-senha?primeiro=1"
+                    : perfil.role === "admin"
+                      ? "/admin"
+                      : "/portal",
+            );
             router.refresh();
         } catch (error) {
             console.error("Erro ao entrar:", error);
@@ -213,12 +229,20 @@ export default function LoginPage() {
                         </div>
 
                         <div>
-                            <label
-                                className="mb-2 block text-sm font-bold text-slate-800 dark:text-slate-200"
-                                htmlFor="login-password"
-                            >
-                                Senha
-                            </label>
+                            <div className="mb-2 flex items-center justify-between gap-3">
+                                <label
+                                    className="block text-sm font-bold text-slate-800 dark:text-slate-200"
+                                    htmlFor="login-password"
+                                >
+                                    Senha
+                                </label>
+                                <Link
+                                    href="/recuperar-senha"
+                                    className="text-xs font-bold text-sky-600 hover:text-sky-500 dark:text-sky-400"
+                                >
+                                    Esqueci minha senha
+                                </Link>
+                            </div>
 
                             <div className="group relative">
                                 <FaLock

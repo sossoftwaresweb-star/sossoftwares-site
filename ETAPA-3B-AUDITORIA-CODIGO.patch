@@ -1,0 +1,273 @@
+diff --git a/src/app/admin/AdminClient.jsx b/src/app/admin/AdminClient.jsx
+index 704f3c1..0917e4a 100644
+--- a/src/app/admin/AdminClient.jsx
++++ b/src/app/admin/AdminClient.jsx
+@@ -211,6 +211,8 @@ function activityLabel(action) {
+     "assinatura.inadimplente": "Assinatura inadimplente",
+     "assinatura.regularizada": "Assinatura regularizada",
+     "cobranca.lembrete_enviado": "Lembrete de cobrança enviado",
++    "sessao.login": "Acesso realizado",
++    "sessao.logout": "Sessão encerrada",
+     "plano.criado": "Plano criado",
+   };
+   return labels[action] ?? action;
+@@ -366,6 +368,13 @@ export default function AdminClient({ dashboard }) {
+   }
+ 
+   async function logout() {
++    await fetch("/api/auth/auditoria", {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify({ action: "sessao.logout" }),
++    }).catch((error) => {
++      console.error("Falha ao registrar saída:", error);
++    });
+     await createClient().auth.signOut();
+     router.replace("/login");
+     router.refresh();
+@@ -684,7 +693,11 @@ export default function AdminClient({ dashboard }) {
+                         {activityLabel(activity.action)}
+                       </p>
+                       <p className="mt-1 text-xs text-slate-500">
+-                        {formatDateTime(activity.createdAt)}
++                        {activity.actor?.name || "Automação do sistema"}
++                        {activity.actor?.email
++                          ? ` · ${activity.actor.email}`
++                          : ""}
++                        {` · ${formatDateTime(activity.createdAt)}`}
+                       </p>
+                     </div>
+                   </div>
+diff --git a/src/app/api/auth/auditoria/route.js b/src/app/api/auth/auditoria/route.js
+new file mode 100644
+index 0000000..8d05424
+--- /dev/null
++++ b/src/app/api/auth/auditoria/route.js
+@@ -0,0 +1,63 @@
++import { NextResponse } from "next/server";
++
++import { recordSessionEvent } from "@/lib/audit/session";
++import { getAuthenticatedProfile } from "@/lib/auth/guards";
++
++const ALLOWED_ACTIONS = new Set(["sessao.login", "sessao.logout"]);
++
++function jsonError(message, status) {
++  return NextResponse.json({ success: false, message }, { status });
++}
++
++function getConfiguredOrigin() {
++  try {
++    return new URL(process.env.SITE_URL).origin;
++  } catch {
++    return null;
++  }
++}
++
++export async function POST(request) {
++  const configuredOrigin = getConfiguredOrigin();
++
++  if (!configuredOrigin) {
++    return jsonError("SITE_URL não configurada.", 503);
++  }
++
++  if (request.headers.get("origin") !== configuredOrigin) {
++    return jsonError("Origem da requisição não autorizada.", 403);
++  }
++
++  const auth = await getAuthenticatedProfile();
++
++  if (!auth || auth.perfil.status !== "ativo") {
++    return jsonError("Sessão inválida.", 401);
++  }
++
++  let body;
++
++  try {
++    body = await request.json();
++  } catch {
++    return jsonError("Conteúdo inválido.", 400);
++  }
++
++  if (!ALLOWED_ACTIONS.has(body?.action)) {
++    return jsonError("Ação inválida.", 422);
++  }
++
++  try {
++    const result = await recordSessionEvent({
++      request,
++      profile: auth.perfil,
++      action: body.action,
++    });
++
++    return NextResponse.json(
++      { success: true, requestId: result.requestId },
++      { status: 201, headers: { "Cache-Control": "no-store" } },
++    );
++  } catch (error) {
++    return jsonError(error.message, 500);
++  }
++}
+diff --git a/src/app/login/page.jsx b/src/app/login/page.jsx
+index bc56ec4..a628c40 100644
+--- a/src/app/login/page.jsx
++++ b/src/app/login/page.jsx
+@@ -68,14 +68,22 @@ export default function LoginPage() {
+                 .eq("id", user.id)
+                 .single();
+ 
+-            if (perfilError || !perfil) {
++            if (perfilError || !perfil) {
+                 await supabase.auth.signOut();
+                 throw new Error(
+                     "O perfil desta conta não está disponível. Entre em contato com o suporte.",
+                 );
+-            }
+-
+-            router.replace(perfil.role === "admin" ? "/admin" : "/portal");
++            }
++
++            await fetch("/api/auth/auditoria", {
++                method: "POST",
++                headers: { "Content-Type": "application/json" },
++                body: JSON.stringify({ action: "sessao.login" }),
++            }).catch((auditError) => {
++                console.error("Falha ao registrar acesso:", auditError);
++            });
++
++            router.replace(perfil.role === "admin" ? "/admin" : "/portal");
+             router.refresh();
+         } catch (error) {
+             console.error("Erro ao entrar:", error);
+@@ -302,4 +310,4 @@ export default function LoginPage() {
+             </section>
+         </main>
+     );
+-}
+\ No newline at end of file
++}
+diff --git a/src/app/portal/PortalClient.jsx b/src/app/portal/PortalClient.jsx
+index 501307a..4e04fb4 100644
+--- a/src/app/portal/PortalClient.jsx
++++ b/src/app/portal/PortalClient.jsx
+@@ -304,6 +304,13 @@ export default function PortalClient({ portal }) {
+   async function logout() {
+     if (loggingOut) return;
+     setLoggingOut(true);
++    await fetch("/api/auth/auditoria", {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify({ action: "sessao.logout" }),
++    }).catch((error) => {
++      console.error("Falha ao registrar saída:", error);
++    });
+     await createClient().auth.signOut();
+     router.replace("/login");
+     router.refresh();
+diff --git a/src/lib/audit/session.js b/src/lib/audit/session.js
+new file mode 100644
+index 0000000..0a1ce5f
+--- /dev/null
++++ b/src/lib/audit/session.js
+@@ -0,0 +1,56 @@
++import "server-only";
++
++import { createHmac, randomUUID } from "node:crypto";
++
++import { createAdminClient } from "@/lib/supabase/admin";
++
++const SESSION_ACTIONS = new Set(["sessao.login", "sessao.logout"]);
++
++function getIpHash(request) {
++  const secret = process.env.CRON_SECRET?.trim();
++  const forwardedIp = request.headers
++    .get("x-forwarded-for")
++    ?.split(",")[0]
++    ?.trim();
++
++  if (!secret || secret.length < 32 || !forwardedIp) return null;
++
++  return createHmac("sha256", `${secret}:audit-ip`)
++    .update(forwardedIp)
++    .digest("hex");
++}
++
++export async function recordSessionEvent({ request, profile, action }) {
++  if (!SESSION_ACTIONS.has(action)) {
++    throw new Error("Ação de sessão inválida.");
++  }
++
++  const requestId = randomUUID();
++  const userAgent = request.headers.get("user-agent")?.slice(0, 300) || null;
++  const ipHash = getIpHash(request);
++  const admin = createAdminClient();
++  const { error } = await admin.from("eventos_auditoria").insert({
++    ator_id: profile.id,
++    entidade: "sessao",
++    entidade_id: profile.id,
++    acao: action,
++    dados: {
++      role: profile.role,
++      request_id: requestId,
++      user_agent: userAgent,
++      ...(ipHash && { ip_hash: ipHash }),
++    },
++  });
++
++  if (error) {
++    console.error("[AUDIT] Falha ao registrar evento de sessão", {
++      action,
++      actorId: profile.id,
++      requestId,
++      code: error.code,
++    });
++    throw new Error("Não foi possível registrar o evento de segurança.");
++  }
++
++  return { requestId };
++}
+diff --git a/src/lib/data/admin.js b/src/lib/data/admin.js
+index c1ce54b..198cb38 100644
+--- a/src/lib/data/admin.js
++++ b/src/lib/data/admin.js
+@@ -149,6 +149,14 @@ function buildDashboardDto({
+       entityId: activity.entidade_id,
+       data: activity.dados,
+       createdAt: activity.created_at,
++      actor: activity.ator
++        ? {
++            id: activity.ator.id,
++            name: activity.ator.nome,
++            email: activity.ator.email,
++            role: activity.ator.role,
++          }
++        : null,
+     })),
+   };
+ }
+@@ -228,9 +236,24 @@ export async function getAdminDashboardData() {
+       .order("nome", { ascending: true }),
+     supabase
+       .from("eventos_auditoria")
+-      .select("id, entidade, entidade_id, acao, dados, created_at")
++      .select(
++        `
++                id,
++                entidade,
++                entidade_id,
++                acao,
++                dados,
++                created_at,
++                ator:perfis!eventos_auditoria_ator_id_fkey(
++                    id,
++                    nome,
++                    email,
++                    role
++                )
++            `,
++      )
+       .order("created_at", { ascending: false })
+-      .limit(8),
++      .limit(20),
+   ]);
+ 
+   const results = [

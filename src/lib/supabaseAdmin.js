@@ -1,6 +1,6 @@
-import { createClient } from '@supabase/supabase-js'
+import "server-only";
 
-export const supabaseAdmin = createClient(
-    process.env.NEXT_PUBLIC_SUPABASE_URL,
-    process.env.SUPABASE_SERVICE_ROLE_KEY
-)
+import { createAdminClient } from "./supabase/admin";
+
+// Compatibilidade temporária. Nunca importe este arquivo em Client Components.
+export const supabaseAdmin = createAdminClient();

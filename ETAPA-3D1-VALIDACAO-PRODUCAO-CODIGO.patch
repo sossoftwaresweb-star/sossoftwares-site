@@ -1,0 +1,259 @@
+diff --git a/scripts/validate-production-env.mjs b/scripts/validate-production-env.mjs
+new file mode 100644
+index 0000000..940f501
+--- /dev/null
++++ b/scripts/validate-production-env.mjs
+@@ -0,0 +1,120 @@
++const productionMode = process.argv.includes("--production");
++
++const errors = [];
++const warnings = [];
++
++function value(name) {
++  return process.env[name]?.trim() ?? "";
++}
++
++function requireOne(names, description) {
++  const selected = names.find((name) => value(name));
++
++  if (!selected) {
++    errors.push(`${description}: configure ${names.join(" ou ")}.`);
++    return null;
++  }
++
++  return selected;
++}
++
++function validateUrl(name, { production = false } = {}) {
++  const rawValue = value(name);
++
++  if (!rawValue) {
++    errors.push(`Configure ${name}.`);
++    return null;
++  }
++
++  try {
++    const parsed = new URL(rawValue);
++
++    if (!new Set(["http:", "https:"]).has(parsed.protocol)) {
++      errors.push(`${name} deve usar http ou https.`);
++    }
++
++    if (production && parsed.protocol !== "https:") {
++      errors.push(`${name} deve usar https em produção.`);
++    }
++
++    if (
++      production &&
++      new Set(["localhost", "127.0.0.1", "::1"]).has(parsed.hostname)
++    ) {
++      errors.push(`${name} não pode apontar para localhost em produção.`);
++    }
++
++    return parsed;
++  } catch {
++    errors.push(`${name} não contém uma URL válida.`);
++    return null;
++  }
++}
++
++function requireSecret(name, minimumLength = 1) {
++  const secret = value(name);
++
++  if (!secret) {
++    errors.push(`Configure ${name}.`);
++  } else if (secret.length < minimumLength) {
++    errors.push(`${name} deve ter pelo menos ${minimumLength} caracteres.`);
++  }
++}
++
++validateUrl("SITE_URL", { production: productionMode });
++validateUrl("NEXT_PUBLIC_SUPABASE_URL", { production: true });
++
++const publicKeyName = requireOne(
++  [
++    "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY",
++    "NEXT_PUBLIC_SUPABASE_ANON_KEY",
++  ],
++  "Chave pública do Supabase",
++);
++const privateKeyName = requireOne(
++  ["SUPABASE_SECRET_KEY", "SUPABASE_SERVICE_ROLE_KEY"],
++  "Chave privada do Supabase",
++);
++
++if (
++  publicKeyName &&
++  privateKeyName &&
++  value(publicKeyName) === value(privateKeyName)
++) {
++  errors.push("As chaves pública e privada do Supabase não podem ser iguais.");
++}
++
++requireSecret("MP_ACCESS_TOKEN");
++requireSecret("MP_WEBHOOK_SECRET");
++requireSecret("CRON_SECRET", 32);
++requireSecret("EMAIL_PASS");
++
++const emailUser = value("EMAIL_USER");
++
++if (!emailUser) {
++  errors.push("Configure EMAIL_USER.");
++} else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailUser)) {
++  errors.push("EMAIL_USER não contém um e-mail válido.");
++}
++
++if (!productionMode) {
++  warnings.push(
++    "Modo local: execute novamente com --production antes de publicar.",
++  );
++}
++
++console.log(
++  `\nValidação de ambiente (${productionMode ? "produção" : "local"})`,
++);
++
++if (warnings.length) {
++  warnings.forEach((warning) => console.log(`AVISO: ${warning}`));
++}
++
++if (errors.length) {
++  errors.forEach((error) => console.error(`ERRO: ${error}`));
++  console.error(`\nVALIDAÇÃO REPROVADA: ${errors.length} erro(s).`);
++  process.exitCode = 1;
++} else {
++  console.log("VALIDAÇÃO APROVADA: variáveis obrigatórias configuradas.");
++}
+diff --git a/scripts/smoke-test.mjs b/scripts/smoke-test.mjs
+new file mode 100644
+index 0000000..1a5f147
+--- /dev/null
++++ b/scripts/smoke-test.mjs
+@@ -0,0 +1,127 @@
++const configuredBaseUrl =
++  process.env.TEST_BASE_URL?.trim() ||
++  process.env.SITE_URL?.trim() ||
++  "http://localhost:3000";
++
++let baseUrl;
++
++try {
++  baseUrl = new URL(configuredBaseUrl);
++} catch {
++  console.error("TEST_BASE_URL ou SITE_URL não contém uma URL válida.");
++  process.exit(1);
++}
++
++const results = [];
++
++async function check({ name, path, method = "GET", headers, body, validate }) {
++  try {
++    const response = await fetch(new URL(path, baseUrl), {
++      method,
++      headers,
++      body,
++      redirect: "manual",
++      signal: AbortSignal.timeout(15_000),
++    });
++    const failure = validate(response);
++
++    results.push({ name, ok: !failure, detail: failure || `${response.status}` });
++  } catch (error) {
++    results.push({ name, ok: false, detail: error.message });
++  }
++}
++
++function expectStatus(expected) {
++  return (response) =>
++    response.status === expected
++      ? null
++      : `esperado ${expected}, recebido ${response.status}`;
++}
++
++function expectLoginRedirect(expectedNext) {
++  return (response) => {
++    if (![307, 308].includes(response.status)) {
++      return `esperado redirecionamento, recebido ${response.status}`;
++    }
++
++    const location = response.headers.get("location");
++
++    if (!location) {
++      return "redirecionamento sem cabeçalho Location";
++    }
++
++    const destination = new URL(location, baseUrl);
++
++    if (
++      destination.pathname !== "/login" ||
++      destination.searchParams.get("next") !== expectedNext
++    ) {
++      return `destino inesperado: ${destination.pathname}${destination.search}`;
++    }
++
++    return null;
++  };
++}
++
++const publicPages = [
++  ["Página inicial", "/"],
++  ["Login", "/login"],
++  ["Recuperação de senha", "/recuperar-senha"],
++];
++
++for (const [name, path] of publicPages) {
++  await check({ name, path, validate: expectStatus(200) });
++}
++
++await check({
++  name: "Admin exige login",
++  path: "/admin",
++  validate: expectLoginRedirect("/admin"),
++});
++await check({
++  name: "Portal exige login",
++  path: "/portal",
++  validate: expectLoginRedirect("/portal"),
++});
++await check({
++  name: "Cron rejeita chamada sem segredo",
++  path: "/api/cron/faturas",
++  validate: expectStatus(401),
++});
++
++const requestHeaders = {
++  "Content-Type": "application/json",
++  Origin: baseUrl.origin,
++};
++
++await check({
++  name: "Auditoria rejeita sessão ausente",
++  path: "/api/auth/auditoria",
++  method: "POST",
++  headers: requestHeaders,
++  body: JSON.stringify({ action: "sessao.login" }),
++  validate: expectStatus(401),
++});
++await check({
++  name: "Geração de faturas rejeita sessão ausente",
++  path: "/api/admin/faturas/gerar",
++  method: "POST",
++  headers: requestHeaders,
++  body: "{}",
++  validate: expectStatus(401),
++});
++
++console.log(`\nSmoke test: ${baseUrl.origin}`);
++
++for (const result of results) {
++  console.log(`${result.ok ? "PASSOU" : "FALHOU"} - ${result.name} (${result.detail})`);
++}
++
++const failures = results.filter((result) => !result.ok);
++
++if (failures.length) {
++  console.error(`\nTESTES REPROVADOS: ${failures.length} falha(s).`);
++  process.exitCode = 1;
++} else {
++  console.log(`\nTESTES APROVADOS: ${results.length} verificações concluídas.`);
++}

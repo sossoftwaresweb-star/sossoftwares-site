@@ -32,7 +32,7 @@ export default function Footer() {
 
             <div>
                 <h2 className="text-base text-center md:text-3xl font-medium tracking-tight">
-                    © 2026: Desenvolvido por Antonni
+                    © 2026: Desenvolvido por sossoftwares
                 </h2>
             </div>
         </nav>

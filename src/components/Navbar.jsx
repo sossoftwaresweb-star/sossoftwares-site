@@ -51,7 +51,7 @@ export default function Navbar() {
                     : "bg-sky-800 dark:bg-white border-transparent"
                 }`}
         >
-            <div className="h-30 flex items-center justify-between px-3 md:px-10 gap-2">
+            <div className="h-30 md:h-22 flex items-center justify-between px-3 md:px-10 gap-2">
 
                 {/* Logo */}
                 <div
@@ -64,7 +64,7 @@ export default function Navbar() {
                 </div>
 
                 {/* Menu */}
-                <div className="hidden text-3xl md:flex items-center gap-10">
+                <div className="hidden text-2xl md:flex items-center gap-10">
 
                     <Link
                         href="/projetos"

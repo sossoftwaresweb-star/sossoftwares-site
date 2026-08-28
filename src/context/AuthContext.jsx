@@ -1,7 +1,8 @@
 'use client'
 
 import { createContext, useCallback, useContext, useEffect, useState } from 'react'
-import { supabase } from '../lib/supabase'
+//import { supabase } from '../lib/supabase';
+import { createClient } from "@/lib/supabase/client";
 
 const AuthContext = createContext()
 
@@ -9,6 +10,7 @@ export function AuthProvider({ children }) {
     const [user, setUser] = useState(null);
     const [loading, setLoading] = useState(true);
     const [perfil, setPerfil] = useState(null);
+    const supabase = createClient();
 
     const carregarUsuario = useCallback(async () => {
         const {
@@ -33,6 +35,8 @@ export function AuthProvider({ children }) {
     }, []);
 
     useEffect(() => {
+        // A leitura inicial sincroniza o estado React com a sessão externa.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
         void carregarUsuario();
 
         const {

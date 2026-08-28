@@ -1,4 +1,5 @@
 import { createPageMetadata } from "@/lib/seo";
+import { requireAdmin } from "@/lib/auth/guards";
 
 export const metadata = createPageMetadata({
     title: "Administração",
@@ -7,6 +8,7 @@ export const metadata = createPageMetadata({
     noIndex: true,
 });
 
-export default function AdminLayout({ children }) {
+export default async function AdminLayout({ children }) {
+    await requireAdmin();
     return children;
 }

@@ -69,7 +69,7 @@ export default function Home() {
                 aria-hidden="true"
             />
 
-            <section className="flex w-full flex-col gap-5 px-5 sm:px-8 lg:px-20 py-5 lg:py-10 lg:flex-row lg:items-center">
+            <section className="flex w-full flex-col gap-5 px-5 sm:px-8 lg:px-20 py-5 lg:py-15 lg:flex-row lg:items-center">
                 <div className="w-full lg:w-[55%]">
                     <p className={eyebrowClass}>Software que move negócios</p>
                     <h1 className="mt-5 text-5xl font-bold leading-[0.95] tracking-[-0.065em] text-slate-950 sm:text-6xl lg:text-7xl xl:text-8xl dark:text-white">
